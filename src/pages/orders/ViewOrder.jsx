@@ -89,7 +89,7 @@ export default function ViewOrder({ orderId, open, handleOpenClose }) {
       : 0;
   }, [order]);
 
-  
+
 
   const totalTax = useMemo(
     () => (order ? parseFloat(order.tax) : 0),
@@ -210,70 +210,98 @@ export default function ViewOrder({ orderId, open, handleOpenClose }) {
 
             {/* 🧮 Items Table */}
             <div className="overflow-x-auto">
-              <table className="min-w-full border border-gray-300 rounded-md">
+              <table className="min-w-full border border-gray-300 rounded-md table-fixed">
                 <thead className="bg-gray-100">
                   <tr>
-                    <th className="px-4 py-2 border text-left">Product Name</th>
-                    <th className="px-4 py-2 border text-center">Quantity</th>
-                    <th className="px-4 py-2 border text-center">Price</th>
-                    <th className="px-4 py-2 border text-center">Tax</th>
-                    <th className="px-4 py-2 border text-center">Sub Total</th>
+                    <th className="w-1/2 px-4 py-2 border text-left">Product Name</th>
+                    <th className="w-1/6 px-4 py-2 border text-center">Quantity</th>
+                    <th className="w-1/6 px-4 py-2 border text-center">Price</th>
+                    <th className="w-1/6 px-4 py-2 border text-center">Sub Total</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {order.items.map((item) => (
-                    <tr key={item.product} className="hover:bg-gray-50">
-                      <td className="px-4 py-2 border">
-                        {item.product_name
-                          .replace(/_/g, " ")              // replace _ with space
-                          .toLowerCase()                   // convert to lowercase
-                          .replace(/\b\w/g, (c) => c.toUpperCase())}
-                      </td>
-                      <td className="px-4 py-2 border text-center">
-                        {item.quantity}
-                      </td>
-                      <td className="px-4 py-2 border text-center">
-                        ₹{item.price}
-                      </td>
-                      <td className="px-4 py-2 border text-center">
-                        ₹{item.tax}
-                      </td>
-                      <td className="px-4 py-2 border text-center">
-                        ₹{item.total}
-                      </td>
-                    </tr>
-                  ))}
+                  {order.items.map((item) => {
+                    const roundHalfUp = (value, decimals = 2) => {
+                      const factor = Math.pow(10, decimals);
+                      return Math.round(value * factor) / factor;
+                    };
+
+                    const priceInclGST = Number(item.price);          // GST included
+                    const gstPercent = Number(order.tax_percent);     // 18
+                    const qty = Number(item.quantity);
+
+                    // Base unit price (GST excluded)
+                    const basePrice = roundHalfUp(
+                      (priceInclGST * 100) / (100 + gstPercent),
+                      2
+                    );
+
+                    // Base subtotal (qty × base price)
+                    const baseTotal = roundHalfUp(basePrice * qty, 2);
+
+                    // GST per line (optional display)
+                    const gstLine = roundHalfUp(
+                      priceInclGST * qty - baseTotal,
+                      2
+                    );
+
+                    return (
+                      <tr key={item.product} className="hover:bg-gray-50">
+                        <td className="px-4 py-2 border">
+                          {item.product_name
+                            .replace(/_/g, " ")
+                            .toLowerCase()
+                            .replace(/\b\w/g, (c) => c.toUpperCase())}
+                        </td>
+
+                        <td className="px-4 py-2 border text-center">
+                          {qty}
+                        </td>
+
+                        {/* Base unit price */}
+                        <td className="px-4 py-2 border text-center">
+                          ₹{basePrice.toFixed(2)}
+                        </td>
+
+                        {/* Base subtotal */}
+                        <td className="px-4 py-2 border text-center">
+                          ₹{baseTotal.toFixed(2)}
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
+
                 <tfoot className="bg-gray-50">
                   <tr>
-                    <th colSpan="4" className="px-4 py-2 text-right border">
+                    <th colSpan="3" className="px-4 py-2 text-right border">
                       Subtotal:
                     </th>
-                    <th className="px-4 py-2 border text-right">
-                      ₹{subtotal.toFixed(2)}
+                    <th className="px-4 py-2 border text-center">
+                      ₹{Number(order.subtotal).toFixed(2)}
                     </th>
                   </tr>
                   <tr>
-                    <th colSpan="4" className="px-4 py-2 text-right border">
+                    <th colSpan="3" className="px-4 py-2 text-right border">
                       Tax:
                     </th>
-                    <th className="px-4 py-2 border text-right">
+                    <th className="px-4 py-2 border text-center">
                       ₹{totalTax.toFixed(2)}
                     </th>
                   </tr>
                   <tr>
-                    <th colSpan="4" className="px-4 py-2 text-right border">
+                    <th colSpan="3" className="px-4 py-2 text-right border">
                       Shipping:
                     </th>
-                    <th className="px-4 py-2 border text-right">
+                    <th className="px-4 py-2 border text-center">
                       ₹{shippingCharge.toFixed(2)}
                     </th>
                   </tr>
                   <tr>
-                    <th colSpan="4" className="px-4 py-2 text-right border">
+                    <th colSpan="3" className="px-4 py-2 text-right border">
                       <strong>Total Amount:</strong>
                     </th>
-                    <th className="px-4 py-2 border text-right text-green-700 font-semibold">
+                    <th className="px-4 py-2 border text-center text-green-700 font-semibold">
                       ₹{totalAmount.toFixed(2)}
                     </th>
                   </tr>
